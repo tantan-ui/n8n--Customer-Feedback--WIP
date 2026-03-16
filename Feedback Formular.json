@@ -1,0 +1,892 @@
+{
+  "name": "Feedback Formular",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Feedback",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Anrede",
+              "fieldType": "checkbox",
+              "defaultValue": "Herr",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Herr"
+                  },
+                  {
+                    "option": "Frau"
+                  }
+                ]
+              },
+              "limitSelection": "exact"
+            },
+            {
+              "fieldLabel": "Nachname"
+            },
+            {
+              "fieldLabel": "Vorname"
+            },
+            {
+              "fieldLabel": "Telefon"
+            },
+            {
+              "fieldLabel": "E-Mail"
+            },
+            {
+              "fieldLabel": "Kontaktieren Sie mich",
+              "fieldType": "checkbox",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "per Telefon"
+                  },
+                  {
+                    "option": "per E-Mail"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Feedback",
+              "fieldType": "textarea",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.5,
+      "position": [
+        -1760,
+        544
+      ],
+      "id": "04db6b77-0fca-45dc-bba9-ff4b124fd680",
+      "name": "On form submission",
+      "webhookId": "be43fc7b-0594-433b-a17c-3360718f3c1c"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "=You are a customer feedback analyst. Your ONLY job is to determine the sentiment.\n\nAnalyze this feedback from {{ $('On form submission').item.json.Vorname }} {{ $('On form submission').item.json.Nachname }}:\n\n\"{{ $json.chatInput }}\"\n\nRespond with ONLY ONE of these four words, nothing else:\n- positive\n- negative\n- mixed\n- neutral\n\nRules:\n- positive = only good things, compliments, happy customer\n- negative = only complaints, problems, unhappy customer\n- mixed = BOTH positive AND negative points in the same feedback\n- neutral = neither positive nor negative, just factual/informational\n\nIMPORTANT: Reply with ONLY the single word. No explanation. No punctuation. No quotes.\n\nExamples:\n- \"Great service, loved it!\" → positive\n- \"Terrible food, never coming back\" → negative\n- \"Food was great but service was slow\" → mixed\n- \"I visited on Monday\" → neutral"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -1184,
+        576
+      ],
+      "id": "6f74054f-ff33-415e-91c4-f8c70cde7484",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "keys": {
+          "key": [
+            {
+              "currentKey": "Feedback",
+              "newKey": "chatInput"
+            }
+          ]
+        },
+        "additionalOptions": {}
+      },
+      "type": "n8n-nodes-base.renameKeys",
+      "typeVersion": 1,
+      "position": [
+        -1536,
+        800
+      ],
+      "id": "63cc0f50-1c39-4c3f-8333-805d1ca04928",
+      "name": "Rename Keys"
+    },
+    {
+      "parameters": {
+        "keys": {
+          "key": [
+            {
+              "currentKey": "output",
+              "newKey": "chatInput"
+            }
+          ]
+        },
+        "additionalOptions": {}
+      },
+      "type": "n8n-nodes-base.renameKeys",
+      "typeVersion": 1,
+      "position": [
+        -368,
+        32
+      ],
+      "id": "107b0fcf-3e82-41da-bea8-97a216e06a37",
+      "name": "Rename Keys1"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "=Evaluate only the positive experience from  {{ $('On form submission').item.json.Feedback }} into table with {{ $('On form submission').item.json.Vorname }} {{ $('On form submission').item.json.Nachname }} as the title of the table and document it\n\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "5e8433a4-564a-48a8-a27b-bb5401bbc70e",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "model": "moonshotai/kimi-k2-instruct-0905",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        352
+      ],
+      "id": "bc09d841-163c-4a11-b47c-b5b9da389860",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "H0AK8wuIcyPipHeq",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentURL": "https://docs.google.com/document/d/1MTfLDneFr712JhwzSaCOKKNx9xCXrmID_dkL-ybkbKM/edit?tab=t.0",
+        "actionsUi": {
+          "actionFields": [
+            {
+              "action": "insert",
+              "locationChoice": "location",
+              "text": "={{ $json.output }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        688,
+        0
+      ],
+      "id": "74a6e570-5160-4e4f-9b9b-e0a7502fc7c3",
+      "name": "Update a document"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "=Evaluate only the neutral experience from  {{ $('On form submission').item.json.Feedback }} into table with {{ $('On form submission').item.json.Vorname }} {{ $('On form submission').item.json.Nachname }} as the title of the table and document it\n\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        208,
+        624
+      ],
+      "id": "b980181b-6500-415b-80be-d9d1d5f949be",
+      "name": "AI Agent2"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        320,
+        1024
+      ],
+      "id": "0d6171a6-3db9-49d9-990b-d8b216a49001",
+      "name": "Groq Chat Model1",
+      "credentials": {
+        "groqApi": {
+          "id": "H0AK8wuIcyPipHeq",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "keys": {
+          "key": [
+            {
+              "currentKey": "output",
+              "newKey": "chatInput"
+            }
+          ]
+        },
+        "additionalOptions": {}
+      },
+      "type": "n8n-nodes-base.renameKeys",
+      "typeVersion": 1,
+      "position": [
+        80,
+        928
+      ],
+      "id": "760b14e2-ad22-4782-b8f3-9c93b31bbcce",
+      "name": "Rename Keys2"
+    },
+    {
+      "parameters": {
+        "keys": {
+          "key": [
+            {
+              "currentKey": "output",
+              "newKey": "chatInput"
+            }
+          ]
+        },
+        "additionalOptions": {}
+      },
+      "type": "n8n-nodes-base.renameKeys",
+      "typeVersion": 1,
+      "position": [
+        -112,
+        1296
+      ],
+      "id": "b2433287-74be-4901-8be3-3d5416e10caf",
+      "name": "Rename Keys3"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "=Evaluate only the negative experience from  {{ $('On form submission').item.json.Feedback }} into bullet point.\n\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        96,
+        1296
+      ],
+      "id": "b1f502e7-73a4-48d9-b4f4-a961c37d7cb0",
+      "name": "AI Agent3"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-safeguard-20b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -112,
+        1632
+      ],
+      "id": "8985b996-dad2-46d3-9692-d1bb3977c53d",
+      "name": "Groq Chat Model2",
+      "credentials": {
+        "groqApi": {
+          "id": "H0AK8wuIcyPipHeq",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1ETBdxZg_z04DgdZOCwsAf1sTnY8EnwDU4j4TRcjM6uc",
+          "mode": "list",
+          "cachedResultName": "Negative feedback",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ETBdxZg_z04DgdZOCwsAf1sTnY8EnwDU4j4TRcjM6uc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Tabellenblatt1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ETBdxZg_z04DgdZOCwsAf1sTnY8EnwDU4j4TRcjM6uc/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Datum": "={{ new Date($('On form submission').item.json.submittedAt).format('dd-MM-yyyy') }}",
+            "Nachname": "={{ $('On form submission').item.json.Nachname }}",
+            "Vorname": "={{ $('On form submission').item.json.Vorname }}",
+            "Telefon": "={{ $('On form submission').item.json.Telefon }}",
+            "Email": "={{ $('On form submission').item.json['E-Mail'] }}",
+            "Negative Aspekte": "={{ $json.output }}",
+            "Aktion": "={{ $('On form submission').item.json['Kontaktieren Sie mich'].join(', ') || 'Keine Auswahl' }}\n",
+            "Follow up": "={{ DateTime.fromISO($('On form submission').item.json.submittedAt).plus({ days: 3 }).toFormat('dd-MM-yyyy') }}\n\n"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Datum",
+              "displayName": "Datum",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Nachname",
+              "displayName": "Nachname",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Vorname",
+              "displayName": "Vorname",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Telefon",
+              "displayName": "Telefon",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Negative Aspekte",
+              "displayName": "Negative Aspekte",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Aktion",
+              "displayName": "Aktion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Follow up",
+              "displayName": "Follow up",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        688,
+        1264
+      ],
+      "id": "73891216-075d-4543-ba08-097fab7e31f2",
+      "name": "Append row in sheet"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output }}",
+                    "rightValue": "positive",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "id": "59d07640-afb7-457d-903c-1342e9a35c74"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "d7bd9bef-5edb-4299-a235-c54c6a42d3fd",
+                    "leftValue": "={{ $json.output }}",
+                    "rightValue": "neutral",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "8f533f15-1b73-4ae9-a094-fa2d93a39021",
+                    "leftValue": "={{ $json.output }}",
+                    "rightValue": "negative",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "159a59b8-1f11-487b-96ac-8905255781d0",
+                    "leftValue": "={{ $json.output }}",
+                    "rightValue": "mixed",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -784,
+        448
+      ],
+      "id": "e1f315b7-3efd-4345-a743-430c33225c6c",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "Analyze this mixed feedback from {{ $('On form submission').item.json.Vorname }} {{ $('On form submission').item.json.Nachname }}:\n\n\"{{ $('Rename Keys').item.json.chatInput }}\"\n\nThis feedback contains BOTH positive and negative points. \n\nExtract and list them separately:\n\nPOSITIVE POINTS:\n- [list each positive comment]\n\nNEGATIVE POINTS:\n- [list each negative comment]\n\nSUMMARY:\n[one sentence summary]\n\nRECOMMENDED ACTIONS:\n1. Thank customer for positive feedback\n2. Address the negative points"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -496,
+        768
+      ],
+      "id": "12482b43-d7a1-484d-bf03-23fefa3aab41",
+      "name": "AI Agent4"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-safeguard-20b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -880,
+        1776
+      ],
+      "id": "207731b1-638d-4d9d-b249-b51764740f6c",
+      "name": "Groq Chat Model3",
+      "credentials": {
+        "groqApi": {
+          "id": "H0AK8wuIcyPipHeq",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "keys": {
+          "key": [
+            {
+              "currentKey": "output",
+              "newKey": "chatInput"
+            }
+          ]
+        },
+        "additionalOptions": {}
+      },
+      "type": "n8n-nodes-base.renameKeys",
+      "typeVersion": 1,
+      "position": [
+        -848,
+        928
+      ],
+      "id": "449b1372-aefb-4376-a3e0-106711b6b9a4",
+      "name": "Rename Keys4"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentURL": "https://docs.google.com/document/d/1To2OBx-Gi_os07vRPMXvm2JSrg8skJZ0059Pc4g08Go/edit?tab=t.0",
+        "actionsUi": {
+          "actionFields": [
+            {
+              "action": "insert",
+              "locationChoice": "location",
+              "text": "={{ $json.output }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        992,
+        368
+      ],
+      "id": "3e8753ed-761c-4da2-ab3a-fb85ae8c156b",
+      "name": "Update a document1"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.googleTranslate",
+      "typeVersion": 2,
+      "position": [
+        1216,
+        768
+      ],
+      "id": "01f23692-7daa-4f01-a875-24c233c387c1",
+      "name": "Translate a language"
+    },
+    {
+      "parameters": {
+        "model": "gemma3:latest",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        -1184,
+        1008
+      ],
+      "id": "e863f062-746e-4d0a-89bb-94860e102ff5",
+      "name": "Ollama Chat Model",
+      "credentials": {
+        "ollamaApi": {
+          "id": "xiqZ6r8ZNhMEtqBR",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        560,
+        624
+      ],
+      "id": "cd7821ea-d32e-4efd-a37a-f2b50f3b9719",
+      "name": "Send a message",
+      "webhookId": "2eaf748c-14cb-496c-a386-9cadd871d42e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CnSwAo8dPXrSvz3X",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Rename Keys",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rename Keys": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rename Keys1": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Update a document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent2": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rename Keys2": {
+      "main": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rename Keys3": {
+      "main": [
+        [
+          {
+            "node": "AI Agent3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent3",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent3": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Rename Keys1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rename Keys2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rename Keys3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rename Keys4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent4": {
+      "main": [
+        [
+          {
+            "node": "Rename Keys1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Rename Keys2",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Rename Keys3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model3": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent4",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rename Keys4": {
+      "main": [
+        [
+          {
+            "node": "AI Agent4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "e0d6b492-9bd1-4653-9a75-40982091a2a8",
+  "meta": {
+    "instanceId": "ad90e868cc7f83b4ded6d227ae6490847365399fddb09b82d90a2f23fae0c38e"
+  },
+  "id": "lEmt34cpjorZfPKH",
+  "tags": [
+    {
+      "updatedAt": "2026-03-16T20:45:13.082Z",
+      "createdAt": "2026-03-16T20:45:13.082Z",
+      "id": "SQQkENQo0PhrYfR9",
+      "name": "Odoo"
+    }
+  ]
+}
